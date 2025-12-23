@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>English Words Trainer</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#111a2e; --muted:#93a4c7; --text:#e7eeff;
+      --accent:#4aa3ff; --danger:#ff5a7a; --ok:#3ddc97; --warn:#ffd166;
+      --border: rgba(255,255,255,.08);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius:16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Liberation Sans", sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:var(--sans); background: radial-gradient(1200px 600px at 10% 0%, #13203f 0%, var(--bg) 55%);
+      color:var(--text); min-height:100svh;
+      display:flex; align-items:flex-start; justify-content:center;
+      padding: 18px;
+    }
+    .app{width:min(1100px, 100%); display:grid; gap:14px;}
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius);
+      background: rgba(17,26,46,.75); backdrop-filter: blur(8px);
+      box-shadow: var(--shadow);
+    }
+    header .title{display:flex; flex-direction:column; gap:2px;}
+    header h1{margin:0; font-size:18px; letter-spacing:.3px}
+    header .sub{color:var(--muted); font-size:12px}
+    .tabs{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;}
+    .tab{
+      border:1px solid var(--border); background: transparent; color: var(--text);
+      padding: 8px 10px; border-radius: 999px; cursor:pointer; font-size:13px;
+      transition: .15s ease;
+    }
+    .tab.active{background: rgba(74,163,255,.18); border-color: rgba(74,163,255,.35)}
+    .grid{display:grid; gap:14px; grid-template-columns: 1.2fr .8fr;}
+    @media (max-width: 920px){ .grid{grid-template-columns:1fr;} }
+    .panel{
+      border:1px solid var(--border); border-radius: var(--radius); background: rgba(17,26,46,.65);
+      box-shadow: var(--shadow); overflow:hidden;
+    }
+    .panel .hd{
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .panel .hd .left{display:flex; flex-direction:column; gap:2px;}
+    .panel .hd .t{font-weight:600; font-size:14px}
+    .panel .hd .d{color:var(--muted); font-size:12px}
+    .panel .bd{padding: 14px;}
+    .row{display:grid; grid-template-columns: 1fr 1fr; gap:10px}
+    @media (max-width: 560px){ .row{grid-template-columns:1fr;} }
+    input, textarea, select{
+      width:100%; padding:10px 10px; border-radius:12px;
+      border:1px solid var(--border); background: rgba(10,16,30,.7);
+      color:var(--text); outline:none;
+    }
+    textarea{min-height:80px; resize:vertical}
+    label{font-size:12px; color:var(--muted); display:block; margin: 0 0 6px 2px;}
+    .btns{display:flex; gap:8px; flex-wrap:wrap;}
+    button{
+      border:1px solid var(--border); background: rgba(255,255,255,.05);
+      color:var(--text); padding:10px 12px; border-radius:12px; cursor:pointer;
+      transition:.15s ease; font-weight:600; font-size:13px;
+    }
+    button:hover{transform: translateY(-1px); border-color: rgba(255,255,255,.18)}
+    button.primary{background: rgba(74,163,255,.22); border-color: rgba(74,163,255,.35)}
+    button.danger{background: rgba(255,90,122,.16); border-color: rgba(255,90,122,.3)}
+    button.ok{background: rgba(61,220,151,.14); border-color: rgba(61,220,151,.28)}
+    button.warn{background: rgba(255,209,102,.14); border-color: rgba(255,209,102,.28)}
+    button.ghost{background: transparent}
+    .pill{
+      font-size:12px; color:var(--muted); border:1px solid var(--border);
+      padding:6px 10px; border-radius:999px; display:inline-flex; gap:8px; align-items:center;
+    }
+    .pill strong{color: var(--text)}
+    .list{
+      max-height: 520px; overflow:auto; border-radius: 14px; border: 1px solid var(--border);
+      background: rgba(10,16,30,.45);
+    }
+    .item{
+      display:grid; grid-template-columns: 1fr auto; gap:10px;
+      padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.06);
+      align-items:center;
+    }
+    .item:last-child{border-bottom:none}
+    .w{display:flex; flex-direction:column; gap:2px;}
+    .w .en{font-weight:700}
+    .w .mn{color:var(--muted); font-size:12px}
+    .w .meta{color:var(--muted); font-size:11px; font-family:var(--mono)}
+    .actions{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+    .small{padding:8px 10px; border-radius:10px; font-size:12px; font-weight:700}
+    .searchRow{display:flex; gap:10px; flex-wrap:wrap}
+    .searchRow > *{flex:1}
+    .card{
+      border:1px solid var(--border); border-radius: var(--radius);
+      background: rgba(10,16,30,.55); padding: 16px; box-shadow: var(--shadow);
+      min-height: 240px;
+      display:flex; flex-direction:column; gap:12px; justify-content:center; align-items:center;
+      text-align:center; cursor:pointer;
+    }
+    .card .big{font-size:28px; font-weight:900; letter-spacing:.2px}
+    .card .hint{color:var(--muted); font-size:12px}
+    .card .subtxt{color:var(--muted); font-size:14px; line-height:1.5}
+    .progress{
+      width:100%; height:10px; border-radius: 999px; background: rgba(255,255,255,.06);
+      overflow:hidden; border: 1px solid rgba(255,255,255,.08);
+    }
+    .bar{height:100%; width:0%; background: rgba(74,163,255,.65)}
+    .muted{color:var(--muted)}
+    .hidden{display:none !important}
+    .footerRow{display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center}
+    .kbd{font-family:var(--mono); font-size:11px; border:1px solid var(--border); padding:3px 6px; border-radius:8px; background: rgba(255,255,255,.04)}
+    .notice{font-size:12px; color:var(--muted); line-height:1.5}
+    .toast{
+      position: fixed; left:50%; bottom:16px; transform: translateX(-50%);
+      background: rgba(17,26,46,.95); border: 1px solid rgba(255,255,255,.12);
+      padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow);
+      color: var(--text); font-size: 13px; display:none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title">
+        <h1>English Words Trainer</h1>
+        <div class="sub">Flashcard + Quiz + Давталтын систем (localStorage)</div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-view="study">📚 Study</button>
+        <button class="tab" data-view="quiz">🧠 Quiz</button>
+        <button class="tab" data-view="words">🗂️ Words</button>
+        <button class="tab" data-view="tools">⚙️ Tools</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- MAIN -->
+      <section class="panel" id="mainPanel">
+        <div class="hd">
+          <div class="left">
+            <div class="t" id="mainTitle">Study</div>
+            <div class="d" id="mainDesc">Өнөөдөр давтах үгнүүдийг flashcard-аар үзнэ.</div>
+          </div>
+          <div class="pill" id="statsPill">
+            <span>Due:</span><strong id="dueCount">0</strong>
+            <span>All:</span><strong id="allCount">0</strong>
+          </div>
+        </div>
+        <div class="bd">
+          <!-- STUDY VIEW -->
+          <div id="view-study">
+            <div class="progress" title="Today's progress">
+              <div class="bar" id="studyBar"></div>
+            </div>
+            <div style="height:12px"></div>
+
+            <div class="card" id="flashcard" tabindex="0" role="button" aria-label="Flashcard">
+              <div class="hint" id="cardTopHint">Click / Space → харуулах</div>
+              <div class="big" id="cardFront">No due words</div>
+              <div class="subtxt hidden" id="cardBack"></div>
+              <div class="hint" id="cardBottomHint">←/→ эсвэл A/H/G/E товч</div>
+            </div>
+
+            <div style="height:12px"></div>
+            <div class="btns" style="justify-content:center">
+              <button class="danger" id="btnAgain" title="Again (A)">Again</button>
+              <button class="warn" id="btnHard" title="Hard (H)">Hard</button>
+              <button class="ok" id="btnGood" title="Good (G)">Good</button>
+              <button class="primary" id="btnEasy" title="Easy (E)">Easy</button>
+              <button class="ghost" id="btnSkip" title="Skip (→)">Skip</button>
+            </div>
+
+            <div style="height:10px"></div>
+            <div class="notice">
+              <div>💡 Зөвлөмж: картыг дарж хариуг харуул. Дараа нь <span class="kbd">A</span>/<span class="kbd">H</span>/<span class="kbd">G</span>/<span class="kbd">E</span> товчоор үнэл.</div>
+            </div>
+          </div>
+
+          <!-- QUIZ VIEW -->
+          <div id="view-quiz" class="hidden">
+            <div class="notice">Quiz: Англи үг хараад монгол утгыг бич (эсвэл тайлбараа). “Check” дарж шалгана.</div>
+            <div style="height:12px"></div>
+
+            <div class="card" id="quizCard">
+              <div class="hint">Question</div>
+              <div class="big" id="quizWord">—</div>
+              <div class="subtxt muted" id="quizHint">Жишээ: “apple” → “алим”</div>
+            </div>
+
+            <div style="height:12px"></div>
+            <label for="quizAnswer">Таны хариулт</label>
+            <input id="quizAnswer" placeholder="Монгол утга / тайлбар..." />
+
+            <div style="height:12px"></div>
+            <div class="btns">
+              <button class="primary" id="btnCheck">Check</button>
+              <button class="ghost" id="btnReveal">Reveal</button>
+              <button class="ghost" id="btnNextQ">Next</button>
+            </div>
+
+            <div style="height:12px"></div>
+            <div class="notice" id="quizFeedback"> </div>
+          </div>
+
+          <!-- WORDS VIEW -->
+          <div id="view-words" class="hidden">
+            <div class="searchRow">
+              <div>
+                <label for="q">Хайх (EN/MN)</label>
+                <input id="q" placeholder="search..." />
+              </div>
+              <div>
+                <label for="filter">Шүүлт</label>
+                <select id="filter">
+                  <option value="all">All</option>
+                  <option value="due">Due only</option>
+                  <option value="new">New (never reviewed)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="height:12px"></div>
+            <div class="list" id="wordList"></div>
+          </div>
+
+          <!-- TOOLS VIEW -->
+          <div id="view-tools" class="hidden">
+            <div class="row">
+              <div>
+                <label for="exportArea">Export (JSON)</label>
+                <textarea id="exportArea" readonly></textarea>
+                <div class="btns">
+                  <button class="ghost" id="btnCopy">Copy</button>
+                  <button class="ghost" id="btnDownload">Download</button>
+                </div>
+              </div>
+              <div>
+                <label for="importArea">Import (JSON)</label>
+                <textarea id="importArea" placeholder='Paste JSON here...'></textarea>
+                <div class="btns">
+                  <button class="primary" id="btnImport">Import</button>
+                  <button class="danger" id="btnReset">Reset All</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:12px"></div>
+            <div class="notice">
+              <div>✅ localStorage ашиглаж хадгалдаг (browser-д). Компьютер/браузер соливол Export/Import хийж зөөнө.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SIDE -->
+      <aside class="panel">
+        <div class="hd">
+          <div class="left">
+            <div class="t">Add new word</div>
+            <div class="d">Шинэ үг нэмээд шууд давтаж болно.</div>
+          </div>
+          <span class="pill"><span>Hotkeys:</span> <span class="kbd">Space</span> <span class="kbd">A H G E</span></span>
+        </div>
+        <div class="bd">
+          <div class="row">
+            <div>
+              <label for="en">English</label>
+              <input id="en" placeholder="e.g. resilient" />
+            </div>
+            <div>
+              <label for="mn">Монгол утга</label>
+              <input id="mn" placeholder="e.g. тэсвэртэй" />
+            </div>
+          </div>
+          <div style="height:10px"></div>
+          <label for="note">Тайлбар / жишээ өгүүлбэр (optional)</label>
+          <textarea id="note" placeholder="e.g. She is resilient in tough times."></textarea>
+
+          <div style="height:12px"></div>
+          <div class="btns">
+            <button class="primary" id="btnAdd">Add</button>
+            <button class="ghost" id="btnAddAndStudy">Add & Study</button>
+          </div>
+
+          <div style="height:14px"></div>
+          <div class="notice">
+            <div>⏱️ Давталтын логик (simplified SRS): Again→10мин, Hard→1өдөр, Good→3өдөр, Easy→7өдөр (өсөлттэй).</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const LS_KEY = "ewt_words_v1";
+
+  /** Word schema:
+   * { id, en, mn, note, createdAt, stats: { reps, lapses }, srs: { dueAt, intervalDays, ease } }
+   */
+  const now = () => Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+
+  const els = {
+    tabs: [...document.querySelectorAll(".tab")],
+    mainTitle: document.getElementById("mainTitle"),
+    mainDesc: document.getElementById("mainDesc"),
+    dueCount: document.getElementById("dueCount"),
+    allCount: document.getElementById("allCount"),
+    // study
+    viewStudy: document.getElementById("view-study"),
+    flashcard: document.getElementById("flashcard"),
+    cardTopHint: document.getElementById("cardTopHint"),
+    cardFront: document.getElementById("cardFront"),
+    cardBack: document.getElementById("cardBack"),
+    studyBar: document.getElementById("studyBar"),
+    btnAgain: document.getElementById("btnAgain"),
+    btnHard: document.getElementById("btnHard"),
+    btnGood: document.getElementById("btnGood"),
+    btnEasy: document.getElementById("btnEasy"),
+    btnSkip: document.getElementById("btnSkip"),
+    // quiz
+    viewQuiz: document.getElementById("view-quiz"),
+    quizWord: document.getElementById("quizWord"),
+    quizAnswer: document.getElementById("quizAnswer"),
+    quizFeedback: document.getElementById("quizFeedback"),
+    btnCheck: document.getElementById("btnCheck"),
+    btnReveal: document.getElementById("btnReveal"),
+    btnNextQ: document.getElementById("btnNextQ"),
+    // words
+    viewWords: document.getElementById("view-words"),
+    q: document.getElementById("q"),
+    filter: document.getElementById("filter"),
+    wordList: document.getElementById("wordList"),
+    // tools
+    viewTools: document.getElementById("view-tools"),
+    exportArea: document.getElementById("exportArea"),
+    importArea: document.getElementById("importArea"),
+    btnCopy: document.getElementById("btnCopy"),
+    btnDownload: document.getElementById("btnDownload"),
+    btnImport: document.getElementById("btnImport"),
+    btnReset: document.getElementById("btnReset"),
+    // add
+    en: document.getElementById("en"),
+    mn: document.getElementById("mn"),
+    note: document.getElementById("note"),
+    btnAdd: document.getElementById("btnAdd"),
+    btnAddAndStudy: document.getElementById("btnAddAndStudy"),
+    toast: document.getElementById("toast")
+  };
+
+  // ---------- State ----------
+  let words = load();
+  let view = "study";
+
+  // Study queue
+  let dueQueue = [];
+  let current = null;
+  let revealed = false;
+  let studiedToday = 0;
+  let dueAtStart = 0;
+
+  // Quiz
+  let quizCurrent = null;
+
+  // ---------- Utilities ----------
+  function toast(msg){
+    els.toast.textContent = msg;
+    els.toast.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => els.toast.style.display = "none", 1600);
+  }
+
+  function uid(){
+    return Math.random().toString(16).slice(2) + "-" + Math.random().toString(16).slice(2);
+  }
+
+  function normalize(s){
+    return (s || "").trim().toLowerCase();
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return seed();
+      const arr = JSON.parse(raw);
+      if(!Array.isArray(arr)) return seed();
+      return arr;
+    }catch{
+      return seed();
+    }
+  }
+
+  function save(){
+    localStorage.setItem(LS_KEY, JSON.stringify(words));
+    renderStats();
+    renderExport();
+  }
+
+  function seed(){
+    // starter words
+    const base = [
+      {en:"resilient", mn:"тэсвэртэй, шантрашгүй", note:"She stayed resilient despite setbacks."},
+      {en:"concise", mn:"товч, цэгцтэй", note:"Keep your explanation concise."},
+      {en:"mitigate", mn:"багасгах, зөөлрүүлэх", note:"Planting trees can mitigate heat."}
+    ];
+    return base.map(w => makeWord(w.en, w.mn, w.note));
+  }
+
+  function makeWord(en, mn, note){
+    const t = now();
+    return {
+      id: uid(),
+      en: en.trim(),
+      mn: mn.trim(),
+      note: (note || "").trim(),
+      createdAt: t,
+      stats: { reps: 0, lapses: 0 },
+      srs: {
+        dueAt: t,          // due now
+        intervalDays: 0,   // 0 = new
+        ease: 2.3          // easiness factor
+      }
+    };
+  }
+
+  function isDue(w){
+    return (w.srs?.dueAt ?? 0) <= now();
+  }
+
+  function isNew(w){
+    return (w.stats?.reps ?? 0) === 0;
+  }
+
+  function sortDue(a,b){
+    return (a.srs.dueAt - b.srs.dueAt) || (a.createdAt - b.createdAt);
+  }
+
+  function dueWords(){
+    return words.filter(isDue).sort(sortDue);
+  }
+
+  function clamp(n, lo, hi){ return Math.max(lo, Math.min(hi, n)); }
+
+  // Simplified SRS steps
+  function applyGrade(w, grade){
+    // grade: "again" | "hard" | "good" | "easy"
+    const s = w.srs;
+    const st = w.stats;
+
+    st.reps = (st.reps ?? 0) + 1;
+
+    let nextDueMs;
+    let newIntervalDays = s.intervalDays ?? 0;
+    let ease = s.ease ?? 2.3;
+
+    if(grade === "again"){
+      st.lapses = (st.lapses ?? 0) + 1;
+      // reset-ish
+      newIntervalDays = 0;
+      ease = clamp(ease - 0.2, 1.3, 3.0);
+      nextDueMs = now() + 10 * 60 * 1000; // 10 minutes
+    }else if(grade === "hard"){
+      ease = clamp(ease - 0.05, 1.3, 3.0);
+      newIntervalDays = newIntervalDays === 0 ? 1 : Math.max(1, Math.round(newIntervalDays * 1.2));
+      nextDueMs = now() + newIntervalDays * dayMs;
+    }else if(grade === "good"){
+      // typical growth with ease
+      newIntervalDays = newIntervalDays === 0 ? 3 : Math.max(2, Math.round(newIntervalDays * ease));
+      nextDueMs = now() + newIntervalDays * dayMs;
+    }else if(grade === "easy"){
+      ease = clamp(ease + 0.15, 1.3, 3.2);
+      newIntervalDays = newIntervalDays === 0 ? 7 : Math.max(4, Math.round(newIntervalDays * (ease + 0.3)));
+      nextDueMs = now() + newIntervalDays * dayMs;
+    }
+
+    w.srs = { dueAt: nextDueMs, intervalDays: newIntervalDays, ease };
+  }
+
+  // ---------- Rendering ----------
+  function renderStats(){
+    const due = dueWords().length;
+    els.dueCount.textContent = due;
+    els.allCount.textContent = words.length;
+  }
+
+  function setView(next){
+    view = next;
+    els.tabs.forEach(t => t.classList.toggle("active", t.dataset.view === view));
+
+    els.viewStudy.classList.toggle("hidden", view !== "study");
+    els.viewQuiz.classList.toggle("hidden", view !== "quiz");
+    els.viewWords.classList.toggle("hidden", view !== "words");
+    els.viewTools.classList.toggle("hidden", view !== "tools");
+
+    const titles = {
+      study: ["Study", "Өнөөдөр давтах үгнүүдийг flashcard-аар үзнэ."],
+      quiz:  ["Quiz", "Бичиж шалгах горим."],
+      words: ["Words", "Бүх үгсийн жагсаалт, хайлт, засвар."],
+      tools: ["Tools", "Export/Import, reset."]
+    };
+    els.mainTitle.textContent = titles[view][0];
+    els.mainDesc.textContent  = titles[view][1];
+
+    if(view === "study") startStudy();
+    if(view === "quiz") startQuiz();
+    if(view === "words") renderWordList();
+    if(view === "tools") renderExport();
+  }
+
+  function renderStudyProgress(){
+    if(dueAtStart <= 0) {
+      els.studyBar.style.width = "0%";
+      return;
+    }
+    const remaining = dueWords().length;
+    const done = clamp(dueAtStart - remaining, 0, dueAtStart);
+    const pct = Math.round((done / dueAtStart) * 100);
+    els.studyBar.style.width = pct + "%";
+  }
+
+  function showCard(w){
+    if(!w){
+      els.cardFront.textContent = "No due words";
+      els.cardBack.classList.add("hidden");
+      els.cardBack.textContent = "";
+      els.cardTopHint.textContent = "Add word → Study";
+      revealed = false;
+      return;
+    }
+    revealed = false;
+    els.cardTopHint.textContent = "Click / Space → харуулах";
+    els.cardFront.textContent = w.en;
+    const back = [w.mn, w.note ? `\n\n📝 ${w.note}` : ""].join("");
+    els.cardBack.textContent = back.trim();
+    els.cardBack.classList.add("hidden");
+  }
+
+  function revealCard(){
+    if(!current) return;
+    revealed = true;
+    els.cardTopHint.textContent = "Now grade it";
+    els.cardBack.classList.remove("hidden");
+  }
+
+  function nextDueWord(){
+    dueQueue = dueWords();
+    current = dueQueue[0] || null;
+    showCard(current);
+    renderStudyProgress();
+  }
+
+  function startStudy(){
+    dueQueue = dueWords();
+    dueAtStart = dueQueue.length;
+    nextDueWord();
+    renderStats();
+  }
+
+  function gradeCurrent(grade){
+    if(!current) return;
+    applyGrade(current, grade);
+    studiedToday += 1;
+    save();
+    nextDueWord();
+  }
+
+  // ---------- Words list ----------
+  function formatDue(dueAt){
+    const diff = dueAt - now();
+    if(diff <= 0) return "due";
+    const mins = Math.round(diff / 60000);
+    if(mins < 60) return `in ${mins}m`;
+    const hrs = Math.round(mins / 60);
+    if(hrs < 48) return `in ${hrs}h`;
+    const days = Math.round(hrs / 24);
+    return `in ${days}d`;
+  }
+
+  function renderWordList(){
+    const query = normalize(els.q.value);
+    const mode = els.filter.value;
+
+    let arr = [...words];
+
+    if(mode === "due") arr = arr.filter(isDue);
+    if(mode === "new") arr = arr.filter(isNew);
+
+    if(query){
+      arr = arr.filter(w =>
+        normalize(w.en).includes(query) ||
+        normalize(w.mn).includes(query) ||
+        normalize(w.note).includes(query)
+      );
+    }
+
+    arr.sort((a,b) => normalize(a.en).localeCompare(normalize(b.en)));
+
+    if(arr.length === 0){
+      els.wordList.innerHTML = `<div class="item"><div class="w">
+        <div class="en">No results</div>
+        <div class="mn">Try different search/filter.</div>
+      </div></div>`;
+      return;
+    }
+
+    els.wordList.innerHTML = arr.map(w => {
+      const meta = `due:${formatDue(w.srs.dueAt)} reps:${w.stats.reps||0} ease:${(w.srs.ease||0).toFixed(2)} int:${w.srs.intervalDays||0}d`;
+      return `
+        <div class="item" data-id="${w.id}">
+          <div class="w">
+            <div class="en">${escapeHtml(w.en)}</div>
+            <div class="mn">${escapeHtml(w.mn)} ${w.note ? ` • <span class="muted">${escapeHtml(w.note)}</span>` : ""}</div>
+            <div class="meta">${meta}</div>
+          </div>
+          <div class="actions">
+            <button class="small ghost" data-act="edit">Edit</button>
+            <button class="small ghost" data-act="due">Make Due</button>
+            <button class="small danger" data-act="del">Delete</button>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  function escapeHtml(s){
+    return (s||"").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  function editWord(id){
+    const w = words.find(x => x.id === id);
+    if(!w) return;
+    const en = prompt("English:", w.en);
+    if(en === null) return;
+    const mn = prompt("Монгол утга:", w.mn);
+    if(mn === null) return;
+    const note = prompt("Тайлбар / жишээ:", w.note || "");
+    if(note === null) return;
+
+    w.en = en.trim();
+    w.mn = mn.trim();
+    w.note = note.trim();
+    save();
+    renderWordList();
+    toast("Updated");
+  }
+
+  function deleteWord(id){
+    const w = words.find(x => x.id === id);
+    if(!w) return;
+    if(!confirm(`Delete "${w.en}"?`)) return;
+    words = words.filter(x => x.id !== id);
+    save();
+    renderWordList();
+    startStudy();
+    toast("Deleted");
+  }
+
+  function makeDue(id){
+    const w = words.find(x => x.id === id);
+    if(!w) return;
+    w.srs.dueAt = now();
+    save();
+    renderWordList();
+    startStudy();
+    toast("Marked due");
+  }
+
+  // ---------- Quiz ----------
+  function pickQuizWord(){
+    // Prefer due words; fallback to random
+    const due = dueWords();
+    if(due.length) return due[Math.floor(Math.random()*due.length)];
+    return words.length ? words[Math.floor(Math.random()*words.length)] : null;
+  }
+
+  function startQuiz(){
+    quizCurrent = pickQuizWord();
+    els.quizFeedback.textContent = "";
+    els.quizAnswer.value = "";
+    if(!quizCurrent){
+      els.quizWord.textContent = "No words";
+      els.quizHint.textContent = "Add words first.";
+      return;
+    }
+    els.quizWord.textContent = quizCurrent.en;
+    els.quizHint.textContent = "Монгол утгыг бичээд Check дар.";
+    els.quizAnswer.focus();
+  }
+
+  function checkQuiz(){
+    if(!quizCurrent) return;
+    const userAns = normalize(els.quizAnswer.value);
+    const target = normalize(quizCurrent.mn);
+
+    if(!userAns){
+      els.quizFeedback.textContent = "Хариултаа бичээрэй.";
+      return;
+    }
+
+    // very simple matching: contains or similarity-ish
+    const ok = target.includes(userAns) || userAns.includes(target) || jaccard(userAns, target) > 0.55;
+
+    if(ok){
+      els.quizFeedback.textContent = `✅ Зөв! (${quizCurrent.mn})`;
+      applyGrade(quizCurrent, "good");
+      save();
+    }else{
+      els.quizFeedback.textContent = `❌ Бараг. Зөв нь: ${quizCurrent.mn}`;
+      applyGrade(quizCurrent, "hard");
+      save();
+    }
+  }
+
+  function revealQuiz(){
+    if(!quizCurrent) return;
+    els.quizFeedback.textContent = `👀 Answer: ${quizCurrent.mn}${quizCurrent.note ? " • " + quizCurrent.note : ""}`;
+  }
+
+  function jaccard(a,b){
+    const A = new Set(a.split(/\s+/).filter(Boolean));
+    const B = new Set(b.split(/\s+/).filter(Boolean));
+    if(A.size===0 && B.size===0) return 1;
+    let inter = 0;
+    for(const x of A) if(B.has(x)) inter++;
+    const union = new Set([...A, ...B]).size;
+    return union ? inter/union : 0;
+  }
+
+  // ---------- Tools: Export/Import ----------
+  function renderExport(){
+    els.exportArea.value = JSON.stringify(words, null, 2);
+  }
+
+  function downloadExport(){
+    const blob = new Blob([JSON.stringify(words, null, 2)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "english-words.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function importJson(){
+    const txt = els.importArea.value.trim();
+    if(!txt){ toast("Paste JSON first"); return; }
+    try{
+      const arr = JSON.parse(txt);
+      if(!Array.isArray(arr)) throw new Error("JSON must be an array");
+      // minimal validation & normalization
+      const cleaned = arr
+        .filter(x => x && typeof x.en === "string" && typeof x.mn === "string")
+        .map(x => ({
+          id: x.id || uid(),
+          en: (x.en || "").trim(),
+          mn: (x.mn || "").trim(),
+          note: (x.note || "").trim(),
+          createdAt: Number(x.createdAt) || now(),
+          stats: {
+            reps: Number(x.stats?.reps) || 0,
+            lapses: Number(x.stats?.lapses) || 0
+          },
+          srs: {
+            dueAt: Number(x.srs?.dueAt) || now(),
+            intervalDays: Number(x.srs?.intervalDays) || 0,
+            ease: Number(x.srs?.ease) || 2.3
+          }
+        }))
+        .filter(x => x.en && x.mn);
+
+      words = cleaned;
+      save();
+      startStudy();
+      renderWordList();
+      toast("Imported ✅");
+    }catch(e){
+      alert("Import error: " + e.message);
+    }
+  }
+
+  function resetAll(){
+    if(!confirm("Reset бүх үгсийг устгах уу?")) return;
+    words = [];
+    save();
+    startStudy();
+    renderWordList();
+    renderExport();
+    toast("Reset done");
+  }
+
+  // ---------- Events ----------
+  els.tabs.forEach(t => t.addEventListener("click", () => setView(t.dataset.view)));
+
+  els.flashcard.addEventListener("click", () => {
+    if(!current) return;
+    if(!revealed) revealCard();
+  });
+  els.flashcard.addEventListener("keydown", (e) => {
+    if(e.key === "Enter") { e.preventDefault(); if(!revealed) revealCard(); }
+  });
+
+  els.btnAgain.addEventListener("click", () => gradeCurrent("again"));
+  els.btnHard.addEventListener("click", () => gradeCurrent("hard"));
+  els.btnGood.addEventListener("click", () => gradeCurrent("good"));
+  els.btnEasy.addEventListener("click", () => gradeCurrent("easy"));
+  els.btnSkip.addEventListener("click", () => nextDueWord());
+
+  // Add word
+  function addWord(andStudy=false){
+    const en = els.en.value.trim();
+    const mn = els.mn.value.trim();
+    const note = els.note.value.trim();
+    if(!en || !mn){ toast("EN + MN бөглөнө үү"); return; }
+
+    // prevent duplicates by same en
+    const exists = words.some(w => normalize(w.en) === normalize(en));
+    if(exists && !confirm("Ижил EN үг байна. Нэмэх үү?")) return;
+
+    const w = makeWord(en, mn, note);
+    words.unshift(w);
+    save();
+    els.en.value = ""; els.mn.value = ""; els.note.value = "";
+    toast("Added");
+    if(andStudy){
+      setView("study");
+      startStudy();
+    }else{
+      renderWordList();
+      renderStats();
+    }
+  }
+
+  els.btnAdd.addEventListener("click", () => addWord(false));
+  els.btnAddAndStudy.addEventListener("click", () => addWord(true));
+
+  // Words list events
+  els.q.addEventListener("input", renderWordList);
+  els.filter.addEventListener("change", renderWordList);
+
+  els.wordList.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if(!btn) return;
+    const item = e.target.closest(".item");
+    if(!item) return;
+    const id = item.dataset.id;
+    const act = btn.dataset.act;
+    if(act === "edit") editWord(id);
+    if(act === "del") deleteWord(id);
+    if(act === "due") makeDue(id);
+  });
+
+  // Quiz events
+  els.btnCheck.addEventListener("click", checkQuiz);
+  els.btnReveal.addEventListener("click", revealQuiz);
+  els.btnNextQ.addEventListener("click", startQuiz);
+  els.quizAnswer.addEventListener("keydown", (e) => {
+    if(e.key === "Enter"){ e.preventDefault(); checkQuiz(); }
+  });
+
+  // Tools events
+  els.btnCopy.addEventListener("click", async () => {
+    try{
+      await navigator.clipboard.writeText(els.exportArea.value);
+      toast("Copied");
+    }catch{
+      toast("Copy failed");
+    }
+  });
+  els.btnDownload.addEventListener("click", downloadExport);
+  els.btnImport.addEventListener("click", importJson);
+  els.btnReset.addEventListener("click", resetAll);
+
+  // Global hotkeys
+  window.addEventListener("keydown", (e) => {
+    // ignore when typing
+    const tag = document.activeElement?.tagName?.toLowerCase();
+    const typing = tag === "input" || tag === "textarea" || tag === "select";
+    if(view === "study"){
+      if(!typing && e.code === "Space"){ e.preventDefault(); if(!revealed) revealCard(); return; }
+      if(!typing && (e.key === "ArrowRight")){ e.preventDefault(); nextDueWord(); return; }
+      if(!typing && (e.key === "a" || e.key === "A")){ e.preventDefault(); gradeCurrent("again"); return; }
+      if(!typing && (e.key === "h" || e.key === "H")){ e.preventDefault(); gradeCurrent("hard"); return; }
+      if(!typing && (e.key === "g" || e.key === "G")){ e.preventDefault(); gradeCurrent("good"); return; }
+      if(!typing && (e.key === "e" || e.key === "E")){ e.preventDefault(); gradeCurrent("easy"); return; }
+    }
+  });
+
+  // init
+  renderStats();
+  setView("study");
+  renderWordList();
+  renderExport();
+
+})();
+</script>
+</body>
+</html>
